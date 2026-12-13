@@ -146,12 +146,12 @@ http://127.0.0.1:5000
 
 ## 📸 Screenshots
 
-![Secure_Research_project](p1-project.png)
-![Secure_Research_project](p2-project.png)
-![Secure_Research_project](p3-project.png)
-![Secure_Research_project](p4-project.png)
-![Secure_Research_project](p5-project.png)
-![Secure_Research_project](p6-project.png)
+![Project 1](p1-project.png?v=2)
+![Project 2](p2-project.png?v=2)
+![Project 3](p3-project.png?v=2)
+![Project 4](p4-project.png?v=2)
+![Project 5](p5-project.png?v=2)
+![Project 6](p6-project.png?v=2)
 
 
 ---
