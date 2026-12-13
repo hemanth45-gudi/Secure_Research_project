@@ -211,10 +211,20 @@ def _register_page_routes(app: Flask):
                     flash('Invalid Admin Registration Key.', 'danger')
                     return redirect(url_for('register'))
 
+            public_key_pem = request.form.get('public_key', '').strip()
+            if public_key_pem:
+                try:
+                    from cryptography.hazmat.primitives import serialization
+                    serialization.load_pem_public_key(public_key_pem.encode('utf-8'))
+                except Exception:
+                    flash('Invalid client-generated public key.', 'danger')
+                    return redirect(url_for('register'))
+
             otp = str(random.randint(100000, 999999))
             session['pending_reg'] = {
                 'username': username, 'email': email,
                 'password': password, 'role': role,
+                'public_key': public_key_pem,
             }
             session['otp'] = otp
             send_otp_email(email, otp)
@@ -232,19 +242,27 @@ def _register_page_routes(app: Flask):
             entered_otp = request.form['otp']
             if entered_otp == session['otp']:
                 data = session['pending_reg']
-                priv_key = UserService.register_user(data['username'], data['email'], 
-                                                     data['password'], data['role'])
-                
+                priv_key = UserService.register_user(
+                    data['username'], data['email'],
+                    data['password'], data['role'],
+                    public_key=data.get('public_key') or None,
+                )
+
                 session.pop('pending_reg', None)
                 session.pop('otp', None)
 
                 from core.logging_config import log_audit_event
-                log_audit_event('user_registered', user=data['username'], details={'role': data['role']})
+                log_audit_event(
+                    'user_registered',
+                    user=data['username'],
+                    details={'role': data['role'], 'key_mode': 'device' if priv_key is None else 'server_generated'},
+                )
 
                 return render_template('register_success.html',
                                        username=data['username'],
                                        role=data['role'],
-                                       private_key=priv_key)
+                                       key_mode='device' if priv_key is None else 'server',
+                                       private_key=priv_key or '')
             else:
                 flash('[ERROR] Invalid OTP. Please try again.', 'danger')
         return render_template('verify_email.html')
@@ -275,17 +293,34 @@ def _register_page_routes(app: Flask):
     @app.route('/dashboard')
     @jwt_required
     def dashboard():
-        return render_template('dashboard.html', user=g.current_user, role=g.current_role)
+        user_doc = UserService.get_user_by_username(g.current_user)
+        pub_key = user_doc.get('public_key', b'')
+        pub_pem = pub_key.decode('utf-8') if isinstance(pub_key, bytes) else str(pub_key)
+        return render_template(
+            'dashboard.html',
+            user=g.current_user,
+            role=g.current_role,
+            public_key_pem=pub_pem,
+            key_mode=user_doc.get('key_mode', 'device'),
+            telemetry=metrics_tracker.get_summary(),
+        )
 
     @app.route('/upload', methods=['GET', 'POST'])
     @jwt_required
     @role_required(['Researcher'])
     def upload_dataset():
+        reviewers = DatasetService.get_available_recipients(include_public_keys=True)
         if request.method == 'POST':
-            desc = request.form['description']
+            desc = request.form.get('description', '').strip()
             private_key_file = request.files.get('private_key')
-            if not private_key_file:
+            recipients = request.form.getlist('recipients[]') or request.form.getlist('recipients')
+
+            if not private_key_file or private_key_file.filename == '':
                 flash("Private Key is required!", "danger")
+                return redirect(url_for('upload_dataset'))
+
+            if not recipients:
+                flash("Please select at least one authorized recipient!", "danger")
                 return redirect(url_for('upload_dataset'))
 
             pk_pem = private_key_file.read()
@@ -293,26 +328,80 @@ def _register_page_routes(app: Flask):
             durations = request.form.getlist('durations[]')
 
             try:
-                count = DatasetService.upload_dataset(g.current_user, desc, pk_pem, files, durations)
-                if count > 0:
+                result = DatasetService.upload_dataset(
+                    g.current_user, desc, pk_pem, files, durations, recipients
+                )
+                if result['count'] > 0:
                     from core.logging_config import log_audit_event
-                    log_audit_event('dataset_uploaded', user=g.current_user, details={'count': count})
+                    log_audit_event(
+                        'dataset_uploaded',
+                        user=g.current_user,
+                        details={'dataset_id': result['dataset_id'], 'count': result['count'], 'recipients': result['recipients']},
+                    )
                     ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')
                     import base64
                     receipt = base64.b64encode(f"{g.current_user}_UPLOAD_{ts}".encode()).decode()
                     return render_template('upload_success_receipt.html', receipt=receipt)
             except Exception as e:
                 flash(str(e), "danger")
-        return render_template('upload.html')
+        return render_template('upload.html', reviewers=reviewers, current_user=g.current_user)
+
+    @app.route('/upload_receipt')
+    @jwt_required
+    @role_required(['Researcher'])
+    def upload_receipt():
+        receipt = request.args.get('receipt', '')
+        return render_template('upload_success_receipt.html', receipt=receipt)
 
     @app.route('/view_datasets')
     @jwt_required
     @role_required(['Reviewer'])
     def view_datasets():
-        data = DatasetService.get_all_active_datasets()
+        data = DatasetService.get_datasets_for_user(g.current_user, g.current_role)
         from core.logging_config import log_audit_event
         log_audit_event('view_datasets', user=g.current_user)
         return render_template('view_datasets.html', data=data)
+
+    @app.route('/datasets/<dataset_id>/download/<filename>', methods=['POST'])
+    @jwt_required
+    @role_required(['Reviewer'])
+    def download_dataset_file(dataset_id, filename):
+        import io
+        from flask import send_file
+        from core.logging_config import log_audit_event
+
+        private_key_file = request.files.get('private_key')
+        if not private_key_file or private_key_file.filename == '':
+            flash('Your Private Key (.pem) is required to decrypt and verify this file.', 'danger')
+            return redirect(url_for('view_datasets'))
+
+        try:
+            result = DatasetService.decrypt_and_verify_file(
+                dataset_id=dataset_id,
+                filename=filename,
+                receiver_username=g.current_user,
+                receiver_private_key_pem=private_key_file.read(),
+            )
+            log_audit_event(
+                'dataset_downloaded',
+                user=g.current_user,
+                details={'dataset_id': dataset_id, 'filename': filename, 'owner': result['owner']},
+            )
+            return send_file(
+                io.BytesIO(result['plaintext']),
+                as_attachment=True,
+                download_name=result['filename'],
+                mimetype='application/octet-stream',
+            )
+        except Exception as e:
+            log_audit_event(
+                'dataset_download_failed',
+                user=g.current_user,
+                status='failure',
+                details={'dataset_id': dataset_id, 'filename': filename, 'error': str(e)},
+            )
+            flash(str(e), 'danger')
+            return redirect(url_for('view_datasets'))
 
     @app.route('/logs')
     @jwt_required

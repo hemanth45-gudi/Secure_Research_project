@@ -36,8 +36,9 @@ def init_db(app):
 
             safe_index(_db.users, 'username', unique=True)
             safe_index(_db.users, 'email', unique=True)
-            safe_index(_db.datasets, 'uploader')
-            safe_index(_db.datasets, 'created_at')
+            safe_index(_db.datasets, 'owner')
+            safe_index(_db.datasets, 'recipients')
+            safe_index(_db.datasets, 'upload_time')
             safe_index(_db.logs, 'timestamp')
             safe_index(_db.logs, 'user')
             
@@ -73,3 +74,4 @@ def datasets():        return get_collection('datasets')
 def logs():            return get_collection('logs')
 def refresh_tokens():  return get_collection('refresh_tokens')
 def login_attempts():  return get_collection('login_attempts')
+def system_metrics():  return get_collection('system_metrics')

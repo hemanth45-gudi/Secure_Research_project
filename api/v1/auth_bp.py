@@ -60,15 +60,28 @@ def register():
             return jsonify({'success': False, 'message': 'Invalid admin registration key', 'code': 'FORBIDDEN'}), 403
 
     try:
+        client_pub = (data.get('public_key') or '').strip() or None
         priv_key = UserService.register_user(
-            data['username'], data['email'], data['password'], data['role']
+            data['username'], data['email'], data['password'], data['role'],
+            public_key=client_pub,
         )
-        log_audit_event('user_registered', user=data['username'], details={'role': data['role']})
-        return jsonify({
+        log_audit_event(
+            'user_registered',
+            user=data['username'],
+            details={'role': data['role'], 'key_mode': 'device' if priv_key is None else 'server_generated'},
+        )
+        resp_body = {
             'success': True,
-            'message': 'User registered successfully. Store your private key safely.',
-            'private_key': priv_key
-        }), 201
+            'message': (
+                'User registered successfully with device-side public key.'
+                if priv_key is None
+                else 'User registered successfully. Store your private key safely.'
+            ),
+            'key_mode': 'device' if priv_key is None else 'server_generated',
+        }
+        if priv_key is not None:
+            resp_body['private_key'] = priv_key
+        return jsonify(resp_body), 201
     except Exception as e:
         log_audit_event('register_failed', user=data['username'], status='failure', details={'error': str(e)})
         raise

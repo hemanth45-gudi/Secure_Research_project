@@ -1,121 +1,69 @@
 {% extends "layout.html" %}
 {% block content %}
-<style>
-    body {
-        /* Dark Tech Background */
-        background: linear-gradient(to right, #0f0c29, #302b63, #24243e);
-        min-height: 100vh;
-        color: white;
-        overflow-x: hidden;
-    }
-
-    .hero-section {
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        padding: 20px;
-        /* Subtle spotlight in center */
-        background: radial-gradient(circle at center, rgba(0, 210, 255, 0.05) 0%, transparent 60%);
-    }
-
-    .main-title {
-        font-size: 4.5rem;
-        font-weight: 900;
-        letter-spacing: 1px;
-        margin-bottom: 20px;
-        animation: fadeInUp 1s ease-out;
-
-        /* SOLID HIGH CONTRAST COLOR */
-        color: #00d2ff;
-        /* Neon Cyan Highlight */
-
-        /* Strong Shadow to separate from background */
-        text-shadow:
-            0 0 10px rgba(0, 210, 255, 0.5),
-            2px 2px 0px #000000;
-    }
-
-    .subtitle {
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: #ffffff;
-        /* Pure White */
-        max-width: 700px;
-        margin-bottom: 50px;
-        animation: fadeInUp 1.2s ease-out;
-
-        /* Black Background glow/shadow for readability */
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 1);
-    }
-
-    .btn-cta {
-        padding: 18px 50px;
-        font-size: 1.3rem;
-        font-weight: bold;
-        border-radius: 50px;
-        text-decoration: none;
-        transition: all 0.3s;
-        margin: 0 15px;
-        display: inline-block;
-        animation: fadeInUp 1.4s ease-out;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-    }
-
-    .btn-login-cta {
-        background: #00d2ff;
-        /* Cyan */
-        color: #0f0c29;
-        /* Dark Text */
-        box-shadow: 0 0 20px rgba(0, 210, 255, 0.4);
-        border: 2px solid #00d2ff;
-    }
-
-    .btn-login-cta:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 0 40px rgba(0, 210, 255, 0.7);
-        color: #0f0c29;
-    }
-
-    .btn-register-cta {
-        background: #ff0055;
-        /* Hot Pink/Red for High Visibility & Contrast */
-        color: white;
-        border: 2px solid #ff0055;
-        box-shadow: 0 0 20px rgba(255, 0, 85, 0.4);
-    }
-
-    .btn-register-cta:hover {
-        background: transparent;
-        color: #ff0055;
-        box-shadow: 0 0 40px rgba(255, 0, 85, 0.6);
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-</style>
-
-<div class="hero-section">
-    <h1 class="main-title">Secure Research Portal</h1>
-
-    <div>
-        <a href="{{ url_for('login') }}" class="btn-cta btn-login-cta">Login</a>
-        <a href="{{ url_for('register') }}" class="btn-cta btn-register-cta">Register</a>
+<section class="py-4 py-md-5 text-center">
+    <div class="mb-3" data-motion-stagger>
+        <span class="saas-badge saas-badge-cyan">
+            <span>🛡️</span> Zero-Knowledge Research Data Exchange
+        </span>
     </div>
-</div>
 
-<!-- Features Section REMOVED as requested -->
+    <h1 class="display-4 fw-bold gradient-text mb-3" style="letter-spacing: -0.03em; line-height: 1.12;" data-motion-stagger>
+        Share Sensitive Research<br class="d-none d-md-inline"> With Cryptographic Certainty
+    </h1>
 
+    <p class="mx-auto mb-4" style="max-width: 660px; color: var(--text-secondary); font-size: 1.08rem; line-height: 1.65;" data-motion-stagger>
+        End-to-end encrypted dataset sharing powered by <strong>AES-256-GCM</strong>, per-recipient
+        <strong>RSA-OAEP</strong> key wrapping, and <strong>RSA-PSS</strong> digital signatures.
+        Private keys are generated and stored strictly on your device.
+    </p>
+
+    <div class="d-flex justify-content-center flex-wrap gap-3 mb-5" data-motion-stagger>
+        <a href="{{ url_for('register') }}" class="saas-btn saas-btn-primary" style="padding: 14px 30px; font-size: 1rem;">
+            <span>Create Device Key Vault</span>
+            <span>&rarr;</span>
+        </a>
+        <a href="{{ url_for('login') }}" class="saas-btn saas-btn-ghost" style="padding: 14px 30px; font-size: 1rem;">
+            <span>Sign In to Portal</span>
+        </a>
+    </div>
+
+    <div class="row g-4 text-start mt-2">
+        <div class="col-12 col-md-6 col-lg-3" data-motion-stagger>
+            <div class="saas-card saas-card-interactive h-100">
+                <div class="saas-badge saas-badge-indigo mb-3">AES-256-GCM</div>
+                <h5 class="fw-bold mb-2">Authenticated Encryption</h5>
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Every dataset is encrypted locally with a unique 256-bit key, 96-bit nonce, and AEAD tamper protection.
+                </p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3" data-motion-stagger>
+            <div class="saas-card saas-card-interactive h-100">
+                <div class="saas-badge saas-badge-cyan mb-3">RSA-OAEP</div>
+                <h5 class="fw-bold mb-2">Multi-Recipient Keys</h5>
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Symmetric keys are wrapped individually using each authorized reviewer's RSA public key.
+                </p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3" data-motion-stagger>
+            <div class="saas-card saas-card-interactive h-100">
+                <div class="saas-badge saas-badge-emerald mb-3">RSA-PSS</div>
+                <h5 class="fw-bold mb-2">Tamper-Proof Signatures</h5>
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 0.9rem;">
+                    Senders sign payloads with their private key; receivers verify authenticity before download.
+                </p>
+            </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3" data-motion-stagger>
+            <div class="saas-card saas-card-interactive h-100">
+                <div class="saas-badge saas-badge-amber mb-3">Device Vault</div>
+                <h5 class="fw-bold mb-2">Zero Key Upload</h5>
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 0.9rem;">
+                    RSA-2048 keys are generated in your browser and stored in IndexedDB—never uploaded to the server.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
 {% endblock %}

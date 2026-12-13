@@ -2,108 +2,141 @@
 <html lang="en">
 
 <head>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureResearch — Zero-Knowledge Dataset Sharing</title>
 
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
   <script>
-    /**
-     * Global JWT Helper (layout.html)
-     * -------------------------------------------------------- 
-     * HOW AUTH WORKS:
-     *     On login, the server sets an HttpOnly cookie `srp_access_token`.
-     *     Every browser page navigation automatically sends this cookie  
-     *     Flask's jwt_required reads it, no JS needed for page loads.
-     *     localStorage holds tokens for JS-based fetch() calls only.
-     *     Server-side 401 on protected routes -> Flask redirects to /login.
-     *
-     * This script:
-     *   1. Patches window.fetch to auto-attach Authorization header (for AJAX).
-     *   2. Silently refreshes expired tokens via the refresh token.
-     *   3. Exposes window.jwtLogout() for logout buttons.
-     */
     (function () {
       const _originalFetch = window.fetch.bind(window);
 
-      // Auto-refresh helper: exchanges refresh_token for a new access_token
       async function _refreshTokens() {
         const rt = localStorage.getItem('srp_refresh_token');
         if (!rt) return false;
         try {
-          const res = await _originalFetch('/api/token/refresh', {
+          const res = await _originalFetch('/api/v1/auth/refresh', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: rt }),
           });
           if (!res.ok) return false;
-          const data = await res.json();
-          if (data.access_token) {
-            localStorage.setItem('srp_access_token', data.access_token);
+          const payload = await res.json();
+          const tokens = payload.data || payload;
+          if (tokens.access_token) {
+            localStorage.setItem('srp_access_token', tokens.access_token);
+            if (tokens.refresh_token) {
+              localStorage.setItem('srp_refresh_token', tokens.refresh_token);
+            }
             return true;
           }
         } catch (_) { }
         return false;
       }
 
-      // Patch fetch: attach Bearer token + retry once on TOKEN_EXPIRED
       window.fetch = async function (url, options = {}) {
+        options.credentials = options.credentials || 'same-origin';
         const t = localStorage.getItem('srp_access_token');
-        if (t && !String(url).includes('/api/token/refresh')) {
-          options.headers = options.headers || {};
-          if (!options.headers['Authorization']) {
-            options.headers['Authorization'] = 'Bearer ' + t;
-          }
+        const hadStoredBearer = Boolean(t && !String(url).includes('/api/v1/auth/refresh') && !(options.headers && options.headers['Authorization']));
+        if (hadStoredBearer) {
+          options.headers = Object.assign({}, options.headers, {
+            'Authorization': 'Bearer ' + t,
+          });
         }
 
         let resp = await _originalFetch(url, options);
 
-        // Auto-refresh on TOKEN_EXPIRED
-        if (resp.status === 401) {
+        if (resp.status === 401 && hadStoredBearer) {
           const clone = await resp.clone().json().catch(() => ({}));
           if (clone.code === 'TOKEN_EXPIRED') {
             const ok = await _refreshTokens();
             if (ok) {
-              options.headers = options.headers || {};
-              options.headers['Authorization'] = 'Bearer ' + localStorage.getItem('srp_access_token');
-              resp = await _originalFetch(url, options);
+              options.headers = Object.assign({}, options.headers, {
+                'Authorization': 'Bearer ' + localStorage.getItem('srp_access_token'),
+              });
+              return _originalFetch(url, options);
             }
           }
+          // Stale/invalid localStorage token: clear it and retry via HttpOnly session cookie
+          localStorage.removeItem('srp_access_token');
+          localStorage.removeItem('srp_refresh_token');
+          const retryHeaders = Object.assign({}, options.headers);
+          delete retryHeaders['Authorization'];
+          resp = await _originalFetch(url, Object.assign({}, options, { headers: retryHeaders }));
         }
         return resp;
       };
 
-      // Global logout   clears HttpOnly cookie (server) + localStorage
       window.jwtLogout = async function () {
         const rt = localStorage.getItem('srp_refresh_token');
-        await _originalFetch('/api/logout', {
+        await _originalFetch('/api/v1/auth/logout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: rt || '' }),
         }).catch(() => { });
-        localStorage.clear();
-        window.location.href = '/login';
+        localStorage.removeItem('srp_access_token');
+        localStorage.removeItem('srp_refresh_token');
+        localStorage.removeItem('srp_username');
+        localStorage.removeItem('srp_role');
+        window.location.href = '/logout';
       };
     })();
   </script>
+  <script src="{{ url_for('static', filename='js/crypto_client.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/ui_motion.js') }}" defer></script>
 </head>
 
 <body>
-  <div class="container">
-    <h2 class="text-center">  Secure Research Dataset System</h2>
-    <hr>
+  <header class="saas-navbar">
+    <div class="saas-navbar-inner">
+      <a href="{{ url_for('dashboard') if g.get('current_user') else url_for('home') }}" class="saas-brand">
+        <span class="saas-brand-mark">🔐</span>
+        <span>SecureResearch</span>
+        <span class="saas-badge saas-badge-cyan d-none d-sm-inline-flex">E2EE</span>
+      </a>
 
+      <nav class="saas-nav-links">
+        {% if g.get('current_user') %}
+          <a href="{{ url_for('dashboard') }}" class="saas-nav-pill {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+          {% if g.get('current_role') == 'Researcher' %}
+            <a href="{{ url_for('upload_dataset') }}" class="saas-nav-pill {% if request.endpoint == 'upload_dataset' %}active{% endif %}">Encrypt &amp; Upload</a>
+          {% endif %}
+          {% if g.get('current_role') == 'Reviewer' %}
+            <a href="{{ url_for('view_datasets') }}" class="saas-nav-pill {% if request.endpoint == 'view_datasets' %}active{% endif %}">Shared Datasets</a>
+          {% endif %}
+          {% if g.get('current_role') == 'Admin' %}
+            <a href="{{ url_for('manage_users') }}" class="saas-nav-pill {% if request.endpoint == 'manage_users' %}active{% endif %}">Users</a>
+            <a href="{{ url_for('view_logs') }}" class="saas-nav-pill {% if request.endpoint == 'view_logs' %}active{% endif %}">Audit Logs</a>
+          {% endif %}
+          <span class="saas-badge saas-badge-indigo d-none d-md-inline-flex">{{ g.current_user }} · {{ g.current_role }}</span>
+          <a href="{{ url_for('logout') }}" onclick="event.preventDefault(); window.jwtLogout();" class="saas-nav-pill saas-nav-pill-danger">Logout</a>
+        {% else %}
+          <a href="{{ url_for('home') }}" class="saas-nav-pill {% if request.endpoint == 'home' %}active{% endif %}">Home</a>
+          <a href="{{ url_for('login') }}" class="saas-nav-pill {% if request.endpoint == 'login' %}active{% endif %}">Sign In</a>
+          <a href="{{ url_for('register') }}" class="saas-btn saas-btn-primary" style="padding: 8px 16px; font-size: 0.85rem;">Get Started</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="saas-shell" data-motion-page>
     {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    {% for category, message in messages %}
-    <div class="alert alert-{{ category }}">{{ message }}</div>
-    {% endfor %}
-    {% endif %}
+      {% if messages %}
+        <div class="mb-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}" data-flash-toast data-category="{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
     {% endwith %}
 
     {% block content %}{% endblock %}
-  </div>
+  </main>
 </body>
 
 </html>

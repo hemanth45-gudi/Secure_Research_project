@@ -1,207 +1,228 @@
 {% extends "layout.html" %}
 {% block content %}
-<style>
-    /* Premium Glassmorphism & Animations */
-    body {
-        background: linear-gradient(135deg, #FF6B6B 0%, #556270 100%);
-        /* Matching Login Theme */
-        min-height: 100vh;
-        color: white;
-    }
-
-    .glass-card {
-        background: rgba(255, 255, 255, 0.25);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.6);
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-        padding: 40px;
-        margin-top: 30px;
-        color: #222222;
-        /* DARK TEXT */
-    }
-
-    h3 {
-        font-weight: 800;
-        margin-bottom: 20px;
-        text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
-        color: #222222;
-        /* DARK HEADER */
-        letter-spacing: 1px;
-        text-transform: uppercase;
-    }
-
-    .form-label {
-        font-weight: 700;
-        color: #333333;
-        /* DARK LABEL */
-        text-transform: uppercase;
-        font-size: 0.85rem;
-        letter-spacing: 1px;
-        margin-bottom: 8px;
-    }
-
-    .form-control {
-        background: #ffffff;
-        /* WHITE INPUT BACKGROUND */
-        border: 2px solid rgba(0, 0, 0, 0.1);
-        border-radius: 10px;
-        padding: 12px;
-        transition: all 0.3s;
-        color: #000000;
-        /* BLACK INPUT TEXT */
-        font-weight: 600;
-    }
-
-    .form-control::placeholder {
-        color: #888888;
-    }
-
-    .form-control:focus {
-        background: #ffffff;
-        box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.1);
-        border: 2px solid #556270;
-        color: #000000;
-    }
-
-    .btn-glow {
-        background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
-        border: none;
-        color: white;
-        padding: 15px 30px;
-        font-weight: bold;
-        border-radius: 50px;
-        transition: all 0.3s ease;
-        box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
-        width: 100%;
-        margin-top: 20px;
-        font-size: 1.1rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
-
-    .btn-glow:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(245, 87, 108, 0.6);
-    }
-
-    .file-row {
-        background: rgba(255, 255, 255, 0.5);
-        /* Semi-transparent white */
-        padding: 20px;
-        border-radius: 12px;
-        margin-bottom: 15px;
-        border-left: 6px solid #f5576c;
-        /* Thicker accent */
-        animation: fadeIn 0.5s ease-in-out;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-    }
-
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .text-muted {
-        color: #444 !important;
-        /* Dark gray for readable hints */
-        font-weight: 500;
-    }
-
-    /* Input Group Labels */
-    small.text-muted {
-        display: block;
-        margin-top: 5px;
-        font-size: 0.85rem;
-    }
-</style>
-
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="glass-card">
-            <h3 class="text-center">[START] Secure Batch Upload</h3>
-            <p class="text-center mb-4" style="color: white; font-weight: 500;">AES-256 Encrypted & RSA Signed</p>
-
-            <form method="post" enctype="multipart/form-data">
-
-                <!-- Dataset Meta -->
-                <div class="mb-4">
-                    <label class="form-label">Dataset Description</label>
-                    <input type="text" name="description" class="form-control"
-                        placeholder="e.g., Clinical Trial Batch #42" required>
-                </div>
-
-                <!-- Private Key Section -->
-                <div class="mb-4 p-3"
-                    style="background: rgba(255,255,255,0.4); border-radius: 12px; border: 1px solid rgba(255,255,255,0.6);">
-                    <label class="form-label">  Upload Private Key (PEM)</label>
-                    <input type="file" name="private_key" class="form-control" required>
-                    <small class="text-muted">Required to sign all files in this batch.</small>
-                </div>
-
-                <hr style="border-color: rgba(255,255,255,0.5); opacity: 0.5;">
-
-                <!-- Dynamic File Generation -->
-                <div class="mb-4">
-                    <label class="form-label">How many files do you want to upload?</label>
-                    <input type="number" id="numFiles" class="form-control" min="1" max="10"
-                        placeholder="Enter number (1-10)" onchange="generateFileInputs()">
-                </div>
-
-                <!-- Container for Generated Inputs -->
-                <div id="fileInputsContainer"></div>
-
-                <button type="submit" class="btn btn-glow">  Encrypt & Upload Batch</button>
-            </form>
-
-            <div class="text-center mt-3">
-                <a href="{{ url_for('dashboard') }}"
-                    style="color: white; text-decoration: none; font-weight: 600;">&larr; Back to Dashboard</a>
+<div class="row justify-content-center py-2">
+    <div class="col-12 col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4" data-motion-stagger>
+            <div>
+                <span class="section-eyebrow">Client-Side Encryption Studio</span>
+                <h2 class="fw-bold gradient-text mb-1 mt-1">Encrypt &amp; Share Research Batch</h2>
+                <p class="mb-0" style="color: var(--text-secondary); font-size: 0.92rem;">
+                    Files are signed (RSA-PSS), encrypted (AES-256-GCM), and key-wrapped (RSA-OAEP) inside your browser before upload.
+                </p>
             </div>
+            <a href="{{ url_for('dashboard') }}" class="saas-btn saas-btn-ghost">&larr; Dashboard</a>
+        </div>
+
+        <div class="saas-card saas-card-accent" data-motion-stagger>
+            <!-- Device Signing Key Status -->
+            <div class="p-3 mb-4" style="border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-subtle);">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="fw-bold">🔑 Sender Signing Key (Device Vault)</span>
+                    <span id="senderVaultBadge" class="saas-badge saas-badge-amber">Checking IndexedDB...</span>
+                </div>
+                <div id="fallbackKeyImportBox" style="display: none;">
+                    <label class="saas-label mt-2" for="localSenderPem">Optional Local Key Backup (.pem — stays in browser, never uploaded)</label>
+                    <input type="file" id="localSenderPem" accept=".pem" class="form-control form-control-sm" onchange="handleLocalSenderPem(this)">
+                </div>
+            </div>
+
+            <form id="uploadBatchForm" method="post" enctype="multipart/form-data" onsubmit="handleEncryptedUpload(event)">
+                <div class="mb-4">
+                    <label class="saas-label" for="datasetDesc">Dataset Description</label>
+                    <input type="text" id="datasetDesc" name="description" class="saas-input" placeholder="e.g., Clinical Trial Cohort #42 — Anonymized Biomarkers" required>
+                </div>
+
+                <!-- Authorized Recipients -->
+                <div class="mb-4">
+                    <label class="saas-label">Select Authorized Recipients (Reviewers)</label>
+                    {% if reviewers %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for r in reviewers %}
+                        <label class="recipient-chip d-inline-flex align-items-center gap-2 px-3 py-2"
+                            style="border-radius: 12px; background: rgba(30, 41, 59, 0.75); border: 1px solid var(--border-subtle); cursor: pointer;">
+                            <input type="checkbox" class="recipient-checkbox form-check-input m-0" name="recipients[]" value="{{ r.username }}">
+                            <span class="fw-semibold text-white">{{ r.username }}</span>
+                            <span class="saas-badge saas-badge-cyan" style="font-size: 0.7rem; padding: 2px 8px;">RSA PubKey</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning mb-0">No registered Reviewers found. Register a Reviewer account first.</div>
+                    {% endif %}
+                    <small class="d-block mt-2" style="color: var(--text-muted);">
+                        A unique AES-256-GCM key will be wrapped individually using each selected recipient's RSA-OAEP public key.
+                    </small>
+                </div>
+
+                <hr style="border-color: var(--border-subtle);">
+
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-12 col-sm-6">
+                        <label class="saas-label" for="numFiles">Number of Files in Batch (1-10)</label>
+                        <input type="number" id="numFiles" class="saas-input" min="1" max="10" value="1" onchange="generateFileInputs()">
+                    </div>
+                </div>
+
+                <div id="fileInputsContainer" class="mb-3"></div>
+
+                <!-- Live Crypto Pipeline Progress -->
+                <div id="cryptoProgressBox" class="p-3 mb-3" style="display: none; border-radius: 14px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.35);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold" style="color: #c7d2fe;" id="cryptoProgressText">Initializing client-side encryption...</span>
+                    </div>
+                    <div class="crypto-loader-bar"><div class="crypto-loader-bar-fill"></div></div>
+                </div>
+
+                <button type="submit" id="uploadSubmitBtn" class="saas-btn saas-btn-primary w-100" style="padding: 14px;">
+                    <span>🔐 Sign, Encrypt &amp; Upload Batch</span>
+                </button>
+            </form>
         </div>
     </div>
 </div>
 
+<script type="application/json" id="reviewersJson">{{ reviewers | tojson }}</script>
 <script>
-    function generateFileInputs() {
-        const num = document.getElementById('numFiles').value;
-        const container = document.getElementById('fileInputsContainer');
-        container.innerHTML = ''; // Clear previous
+    const CURRENT_USER = "{{ current_user or g.current_user }}";
+    const REVIEWERS = JSON.parse(document.getElementById('reviewersJson').textContent || '[]');
+    let localPemOverride = null;
 
-        if (num > 0) {
-            for (let i = 0; i < num; i++) {
-                const row = document.createElement('div');
-                row.className = 'file-row';
-                row.innerHTML = `
-                    <div class="row">
-                        <div class="col-md-7">
-                            <label class="form-label small">File #${i + 1}</label>
-                            <input type="file" name="files[]" class="form-control" required>
-                        </div>
-                        <div class="col-md-5">
-                            <label class="form-label small">Duration (Mins)</label>
-                            <input type="number" name="durations[]" class="form-control" value="1" min="1" required>
-                        </div>
+    function generateFileInputs() {
+        const num = Math.min(10, Math.max(1, parseInt(document.getElementById('numFiles').value || '1', 10)));
+        const container = document.getElementById('fileInputsContainer');
+        container.innerHTML = '';
+
+        for (let i = 0; i < num; i++) {
+            const row = document.createElement('div');
+            row.className = 'p-3 mb-3';
+            row.style.cssText = 'border-radius: 14px; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle); border-left: 4px solid var(--accent-indigo);';
+            row.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-12 col-md-7">
+                        <label class="saas-label">File #${i + 1}</label>
+                        <input type="file" name="files[]" class="form-control batch-file-input" required>
                     </div>
-                `;
-                container.appendChild(row);
-            }
+                    <div class="col-12 col-md-5">
+                        <label class="saas-label">Access Window (Minutes)</label>
+                        <input type="number" name="durations[]" class="saas-input batch-duration-input" value="15" min="1" required>
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
         }
     }
 
-    // Auto-generate 1 row on load
+    async function checkSenderVault() {
+        const badge = document.getElementById('senderVaultBadge');
+        const fallbackBox = document.getElementById('fallbackKeyImportBox');
+        if (!window.SRPCrypto) return;
+
+        const hasKey = await window.SRPCrypto.hasDeviceKey(CURRENT_USER);
+        if (hasKey) {
+            badge.className = 'saas-badge saas-badge-emerald';
+            badge.textContent = '✓ Device Private Key Ready (IndexedDB)';
+            fallbackBox.style.display = 'none';
+        } else {
+            badge.className = 'saas-badge saas-badge-amber';
+            badge.textContent = '⚠ Load .pem Key Locally';
+            fallbackBox.style.display = 'block';
+        }
+    }
+
+    async function handleLocalSenderPem(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const pemText = await file.text();
+        try {
+            await window.SRPCrypto.importPrivateKeyPemToVault(CURRENT_USER, pemText);
+            localPemOverride = null;
+            window.showToast('Private key imported into local IndexedDB vault (never uploaded).', 'success', 'Vault Ready');
+            checkSenderVault();
+        } catch (err) {
+            localPemOverride = pemText;
+            window.showToast(err.message, 'danger');
+        }
+    }
+
+    async function handleEncryptedUpload(e) {
+        e.preventDefault();
+        const btn = document.getElementById('uploadSubmitBtn');
+        const progressBox = document.getElementById('cryptoProgressBox');
+        const progressText = document.getElementById('cryptoProgressText');
+
+        const description = document.getElementById('datasetDesc').value.trim();
+        const selectedNames = Array.from(document.querySelectorAll('.recipient-checkbox:checked')).map(cb => cb.value);
+        const selectedRecipients = REVIEWERS.filter(r => selectedNames.includes(r.username));
+
+        if (selectedRecipients.length === 0) {
+            window.showToast('Please select at least one authorized recipient.', 'warning', 'Recipients Required');
+            return;
+        }
+
+        const fileInputs = Array.from(document.querySelectorAll('.batch-file-input'));
+        const durationInputs = Array.from(document.querySelectorAll('.batch-duration-input'));
+        const files = [];
+        const durations = [];
+        for (let i = 0; i < fileInputs.length; i++) {
+            const f = fileInputs[i].files && fileInputs[i].files[0];
+            if (f) {
+                files.push(f);
+                durations.push(durationInputs[i].value || '15');
+            }
+        }
+
+        if (files.length === 0) {
+            window.showToast('Please select at least one file to encrypt.', 'warning');
+            return;
+        }
+
+        window.setButtonLoading(btn, true, 'Encrypting Locally...');
+        progressBox.style.display = 'block';
+
+        try {
+            const encryptedFiles = await window.SRPCrypto.encryptAndSignFiles({
+                owner: CURRENT_USER,
+                files,
+                durations,
+                recipients: selectedRecipients,
+                localPrivateKeyPem: localPemOverride,
+                onProgress: (msg) => {
+                    progressText.textContent = msg;
+                },
+            });
+
+            progressText.textContent = 'Uploading encrypted ciphertext & wrapped keys...';
+            const res = await fetch('/api/v1/datasets/upload', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                    description,
+                    recipients: selectedNames,
+                    files: encryptedFiles,
+                }),
+            });
+
+            const body = await res.json();
+            if (!res.ok || !body.success) {
+                throw new Error(body.message || 'Upload failed');
+            }
+
+            window.showToast(`${body.data.count} file(s) encrypted & shared securely!`, 'success', 'Upload Complete');
+            const receipt = encodeURIComponent(body.data.receipt || '');
+            setTimeout(() => {
+                window.location.href = `/upload_receipt?receipt=${receipt}`;
+            }, 350);
+        } catch (err) {
+            window.showToast(err.message || 'Client-side encryption failed.', 'danger', 'Encryption Error');
+            window.setButtonLoading(btn, false);
+            progressBox.style.display = 'none';
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('numFiles').value = 1;
         generateFileInputs();
+        checkSenderVault();
     });
 </script>
-
 {% endblock %}

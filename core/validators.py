@@ -34,17 +34,18 @@ def validate_password_strength(value):
         raise ValidationError('Password must contain at least one uppercase letter.')
 
 class RegisterSchema(Schema):
-    username  = fields.Str(required=True, validate=validate.Length(min=3, max=50))
-    email     = fields.Email(required=True)
-    password  = fields.Str(
+    username   = fields.Str(required=True, validate=validate.Length(min=3, max=50))
+    email      = fields.Email(required=True)
+    password   = fields.Str(
         required=True, 
         validate=[validate.Length(min=8, max=128), validate_password_strength]
     )
-    role      = fields.Str(
+    role       = fields.Str(
         required=True,
         validate=validate.OneOf(['Admin', 'Researcher', 'Reviewer'])
     )
-    admin_key = fields.Str(load_default='')
+    admin_key  = fields.Str(load_default='')
+    public_key = fields.Str(load_default='')
 
 
 class RefreshTokenSchema(Schema):

@@ -1,501 +1,220 @@
 {% extends "layout.html" %}
 {% block content %}
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-    body {
-        /* Soft, clean beautiful gradient dashboard background */
-        background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
-        min-height: 100vh;
-        font-family: 'Inter', sans-serif;
-        color: #1e293b;
-    }
-
-    .page-wrapper {
-        max-width: 960px;
-        margin: 0 auto;
-        padding: 40px 20px 80px;
-    }
-
-    /* Header */
-    .header-container {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 32px;
-        padding: 0 8px;
-    }
-
-    .dashboard-title {
-        font-size: 2rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin: 0;
-        letter-spacing: -0.5px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    /* Dataset card */
-    .dataset-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 32px 36px;
-        margin-bottom: 32px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-        transition: all 0.3s ease;
-    }
-
-    .dataset-card:hover {
-        box-shadow: 0 12px 20px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
-        transform: translateY(-2px);
-    }
-
-    .dataset-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 24px;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    .dataset-title {
-        margin: 0;
-        font-weight: 800;
-        font-size: 1.35rem;
-        color: #0f172a;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .dataset-title code {
-        background: #f1f5f9;
-        color: #3b82f6;
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 1rem;
-        font-weight: 700;
-        border: 1px solid #e2e8f0;
-    }
-
-    .dataset-meta {
-        background: #f8fafc;
-        border-radius: 12px;
-        padding: 20px 24px;
-        margin-bottom: 28px;
-        border: 1px solid #f1f5f9;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .dataset-meta p {
-        margin: 0;
-        font-size: 0.95rem;
-        color: #475569;
-        line-height: 1.5;
-    }
-
-    .dataset-meta strong {
-        color: #1e293b;
-        font-weight: 700;
-        margin-right: 6px;
-        display: inline-block;
-        min-width: 90px;
-    }
-
-    /* Status badge (dataset level) */
-    .status-badge {
-        padding: 8px 16px;
-        border-radius: 20px;
-        font-weight: 700;
-        font-size: 0.85rem;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
-
-    .badge-active {
-        background: #dcfce7;
-        color: #166534;
-        border: 1px solid #bbf7d0;
-    }
-
-    .badge-expired {
-        background: #fee2e2;
-        color: #991b1b;
-        border: 1px solid #fecaca;
-    }
-
-    /* File row */
-    .files-section-title {
-        color: #64748b;
-        font-weight: 800;
-        font-size: 0.9rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-bottom: 16px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding-bottom: 8px;
-        border-bottom: 2px solid #f1f5f9;
-    }
-
-    .file-row {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 24px;
-        margin-bottom: 16px;
-        border-left: 4px solid #cbd5e1;
-        transition: all 0.2s;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
-    }
-
-    .file-row:hover {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-    }
-
-    .file-row.sig-ok {
-        border-left-color: #10b981;
-    }
-
-    .file-row.sig-fail {
-        border-left-color: #ef4444;
-    }
-
-    .file-row.file-expired {
-        border-left-color: #f59e0b;
-    }
-
-    /* File Details Grid */
-    .file-details-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 20px;
-        margin-bottom: 20px;
-        font-size: 0.9rem;
-        background: #f8fafc;
-        padding: 20px;
-        border-radius: 12px;
-        border: 1px solid #f1f5f9;
-    }
-
-    .file-details-item {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .file-details-label {
-        color: #64748b;
-        font-size: 0.75rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        font-weight: 700;
-    }
-
-    .file-details-value {
-        color: #1e293b;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 0.95rem;
-    }
-
-    /* Signature badges */
-    .sig-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 8px 16px;
-        border-radius: 8px;
-        font-size: 0.85rem;
-        font-weight: 700;
-        margin-bottom: 16px;
-    }
-
-    .sig-valid {
-        background: #ecfdf5;
-        color: #059669;
-        border: 1px solid #a7f3d0;
-    }
-
-    .sig-invalid {
-        background: #fef2f2;
-        color: #dc2626;
-        border: 1px solid #fecaca;
-        animation: pulse-red-light 2s infinite;
-    }
-
-    @keyframes pulse-red-light {
-
-        0%,
-        100% {
-            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
-        }
-
-        50% {
-            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15);
-        }
-    }
-
-    /* Expiry */
-    .expiry-line {
-        font-size: 0.9rem;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px 0 0 0;
-        border-top: 1px dashed #cbd5e1;
-    }
-
-    .expiry-ok {
-        color: #475569;
-    }
-
-    .expiry-ok strong {
-        color: #1e293b;
-    }
-
-    .expiry-expired {
-        color: #b91c1c;
-    }
-
-    /* Download buttons */
-    .btn-dl-ok {
-        background: #10b981;
-        color: white;
-        border: none;
-        border-radius: 8px;
-        padding: 12px 28px;
-        font-weight: 700;
-        font-size: 0.95rem;
-        cursor: pointer;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        transition: all 0.2s;
-        white-space: nowrap;
-        box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2), 0 2px 4px -1px rgba(16, 185, 129, 0.1);
-    }
-
-    .btn-dl-ok:hover {
-        background: #059669;
-        transform: translateY(-2px);
-        box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3), 0 4px 6px -2px rgba(16, 185, 129, 0.15);
-        color: white;
-    }
-
-    .btn-dl-ok:active {
-        transform: translateY(0);
-        box-shadow: 0 2px 4px -1px rgba(16, 185, 129, 0.2);
-    }
-
-    .btn-dl-blocked {
-        background: #334155;
-        color: #f1f5f9;
-        border: 1px solid #1e293b;
-        border-radius: 8px;
-        padding: 12px 28px;
-        font-weight: 700;
-        font-size: 0.95rem;
-        cursor: not-allowed;
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        white-space: nowrap;
-        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
-
-    .block-reason {
-        font-size: 0.85rem;
-        color: #dc2626;
-        text-align: right;
-        font-weight: 600;
-        margin-top: 8px;
-        line-height: 1.5;
-    }
-
-    /* Empty state */
-    .empty-card {
-        background: #ffffff;
-        border: 2px dashed #cbd5e1;
-        border-radius: 16px;
-        padding: 80px 40px;
-        text-align: center;
-        color: #64748b;
-    }
-
-    .empty-card h4 {
-        color: #1e293b;
-        font-weight: 800;
-        font-size: 1.5rem;
-        margin-bottom: 12px;
-    }
-
-    .empty-card p {
-        font-size: 1.05rem;
-    }
-
-    /* Back button */
-    .btn-back {
-        background: #0f172a;
-        color: #f8fafc;
-        padding: 10px 24px;
-        font-weight: 600;
-        font-size: 0.95rem;
-        border-radius: 8px;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        border: 1px solid #020617;
-        transition: all 0.2s;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
-    }
-
-    .btn-back:hover {
-        background: #1e293b;
-        color: #ffffff;
-        transform: translateY(-1px);
-        box-shadow: 0 6px 10px -1px rgba(0, 0, 0, 0.4);
-    }
-</style>
-
-<div class="page-wrapper">
-    <div class="header-container">
-        <h2 class="dashboard-title">
-            <span style="font-size: 1.8rem;">🗂</span> Shared Research Datasets
-        </h2>
-        <a href="{{ url_for('dashboard') }}" class="btn-back">
-            <span style="font-size: 1.1rem;">←</span> Back to Dashboard
-        </a>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" data-motion-stagger>
+    <div>
+        <span class="section-eyebrow">Zero-Knowledge Reviewer Explorer</span>
+        <h2 class="fw-bold gradient-text mb-1 mt-1">Shared Research Datasets</h2>
+        <p class="mb-0" style="color: var(--text-secondary); font-size: 0.92rem;">
+            Decrypt AES-256-GCM payloads and verify RSA-PSS sender signatures strictly on your device.
+        </p>
     </div>
+    <a href="{{ url_for('dashboard') }}" class="saas-btn saas-btn-ghost">&larr; Back to Dashboard</a>
+</div>
 
-    {% if not data %}
-    <div class="empty-card">
-        <span style="font-size: 3.5rem; margin-bottom: 20px; display: block;">📂</span>
-        <h4>No datasets available</h4>
-        <p>There are currently no datasets shared securely for your review.</p>
-    </div>
-    {% endif %}
-
-    {% for ds in data %}
-    <div class="dataset-card">
-        <!-- Dataset header -->
-        <div class="dataset-header">
-            <h5 class="dataset-title">
-                📦 Dataset <code>#{{ ds.id }}</code>
-            </h5>
-            {% set any_active = ds.files | selectattr('accessible') | list %}
-            <span class="status-badge {{ 'badge-active' if any_active else 'badge-expired' }}">
-                {% if any_active %}
-                <span style="font-size:1.1rem">✅</span> Active
-                {% else %}
-                <span style="font-size:1.1rem">⏰</span> All Expired
-                {% endif %}
-            </span>
-        </div>
-
-        <div class="dataset-meta">
-            <p><strong>Owner:</strong> {{ ds.owner }} ({{ ds.owner_role }})</p>
-            <p><strong>Description:</strong> {{ ds.description }}</p>
-        </div>
-
-        <h6 class="files-section-title">
-            <span style="font-size: 1.1rem">📁</span> Attached Files ({{ ds.files | length }})
-        </h6>
-
-        {% for file in ds.files %}
-        <div
-            class="file-row {% if file.accessible %}sig-ok{% elif not file.signature_valid %}sig-fail{% else %}file-expired{% endif %}">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-4">
-
-                <!-- Left: file info -->
-                <div style="flex:1; min-width:300px;">
-                    <div class="file-details-grid">
-                        <div class="file-details-item">
-                            <span class="file-details-label">File / Dataset Name</span>
-                            <span class="file-details-value">📄 {{ file.filename }}</span>
-                        </div>
-                        <div class="file-details-item">
-                            <span class="file-details-label">File Size</span>
-                            <span class="file-details-value">💾 {{ (file.file_size / 1024)|round(2) }} KB</span>
-                        </div>
-                        <div class="file-details-item">
-                            <span class="file-details-label">Upload Date</span>
-                            <span class="file-details-value">📅 {{ ds.upload_time.strftime('%d %b %Y, %I:%M %p') if
-                                ds.upload_time else 'Unknown' }}</span>
-                        </div>
-                        <div class="file-details-item">
-                            <span class="file-details-label">Access Permission</span>
-                            <span class="file-details-value">🔐 Reviewer Only</span>
-                        </div>
-                    </div>
-
-                    <!-- Digital Signature Status -->
-                    {% if file.signature_valid %}
-                    <div class="sig-badge sig-valid">
-                        <span style="font-size:1.1rem">✅</span> Digital Signature Verified
-                    </div>
-                    {% else %}
-                    <div class="sig-badge sig-invalid">
-                        <span style="font-size:1.1rem">❌</span> Digital Signature Failed (Tampered / Invalid Key)
-                    </div>
-                    {% endif %}
-
-                    <!-- Expiry / Access Time -->
-                    <div class="expiry-line {% if file.is_expired %}expiry-expired{% else %}expiry-ok{% endif %}">
-                        {% if file.expiry %}
-                        {% if file.is_expired %}
-                        <span style="font-size:1.1rem">⏰</span> <strong>Access Expired:</strong> {{
-                        file.expiry.strftime('%d %b %Y at %I:%M:%S %p') }}
-                        {% else %}
-                        <span style="font-size:1.1rem">🕐</span> <strong>Accessible Until:</strong> {{
-                        file.expiry.strftime('%d %b %Y at %I:%M:%S %p') }}
-                        {% endif %}
-                        {% else %}
-                        ⚠️ <strong>No expiry time set</strong>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- Right: download button -->
-                <div
-                    style="text-align:right; min-width:200px; display:flex; flex-direction:column; align-items:flex-end;">
-                    {% if file.accessible %}
-                    <a href="data:application/octet-stream;base64,{{ file.download_data }}"
-                        download="{{ file.filename }}" class="btn-dl-ok">
-                        <span style="font-size:1.1rem">⬇</span> Download File
-                    </a>
-
-                    {% elif not file.signature_valid %}
-                    <span class="btn-dl-blocked">🔒 Download Blocked</span>
-                    <div class="block-reason">Signature verification failed.<br>File may be tampered.</div>
-
-                    {% else %}
-                    <span class="btn-dl-blocked">⏰ Access Expired</span>
-                    <div class="block-reason">Time window has closed.<br>Contact the researcher.</div>
-                    {% endif %}
-                </div>
-
+<!-- Device Key Vault Status + Search Bar -->
+<div class="saas-card mb-4" data-motion-stagger>
+    <div class="row g-3 align-items-center">
+        <div class="col-12 col-lg-7">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="fw-bold">🔑 Receiver Private Key Status:</span>
+                <span id="receiverVaultBadge" class="saas-badge saas-badge-amber">Checking IndexedDB...</span>
+            </div>
+            <div id="receiverPemFallback" style="display: none;">
+                <label class="saas-label mt-2" for="receiverLocalPem">Load Local Private Key (.pem) into Browser Vault (Never Uploaded)</label>
+                <input type="file" id="receiverLocalPem" accept=".pem" class="form-control form-control-sm" onchange="importReceiverKeyLocally(this)">
             </div>
         </div>
-        {% endfor %}
+        <div class="col-12 col-lg-5">
+            <label class="saas-label" for="datasetSearch">Filter Datasets</label>
+            <input type="search" id="datasetSearch" class="saas-input" placeholder="Search by owner, filename, or description..." oninput="filterDatasets(this.value)">
+        </div>
+    </div>
+</div>
 
+{% if not data %}
+<div class="saas-card text-center py-5" data-motion-stagger>
+    <div style="font-size: 3rem;" class="mb-3">📂</div>
+    <h4 class="fw-bold mb-2">No datasets shared with you yet</h4>
+    <p class="mb-0" style="color: var(--text-secondary);">
+        Only datasets explicitly encrypted for <strong>{{ g.current_user }}</strong> appear here.
+    </p>
+</div>
+{% endif %}
+
+<div id="datasetsList">
+    {% for ds in data %}
+    <div class="saas-card saas-card-accent mb-4 dataset-item" data-motion-stagger data-search="{{ (ds.owner ~ ' ' ~ ds.description ~ ' ' ~ (ds.files | map(attribute='filename') | join(' '))) | lower }}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">
+                    📦 Dataset <code class="ms-1">#{{ ds.id }}</code>
+                </h5>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                    <span>Owner: <strong class="text-white">{{ ds.owner }}</strong> ({{ ds.owner_role }})</span>
+                    <span class="mx-2">·</span>
+                    <span>Shared With: <strong class="text-white">{{ ds.recipients | join(', ') if ds.recipients else 'None' }}</strong></span>
+                </div>
+            </div>
+            {% set any_active = ds.files | selectattr('accessible') | list %}
+            {% if any_active %}
+                <span class="saas-badge saas-badge-emerald">✓ Active Window</span>
+            {% else %}
+                <span class="saas-badge saas-badge-rose">⏰ All Expired</span>
+            {% endif %}
+        </div>
+
+        <p class="p-3 mb-4" style="border-radius: 12px; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
+            <strong class="text-white">Description:</strong> {{ ds.description }}
+        </p>
+
+        <div class="d-flex flex-column gap-3">
+            {% for file in ds.files %}
+            <div class="p-3 p-md-4" style="border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-subtle); border-left: 4px solid {{ '#10b981' if file.accessible else '#f43f5e' }};">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-lg-8">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                            <span class="fw-bold text-white" style="font-size: 1.05rem;">📄 {{ file.filename }}</span>
+                            <span class="saas-badge saas-badge-cyan">{{ file.encryption_alg }}</span>
+                            <span class="saas-badge saas-badge-indigo">{{ file.key_wrap_alg }}</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3 mb-2" style="color: var(--text-secondary); font-size: 0.86rem;">
+                            <span>Size: <strong class="text-white">{{ (file.file_size / 1024)|round(2) }} KB</strong></span>
+                            <span>Uploaded: <strong class="text-white">{{ ds.upload_time.strftime('%d %b %Y, %I:%M %p') if ds.upload_time else 'Unknown' }}</strong></span>
+                            <span>
+                                {% if file.is_expired %}
+                                    <span style="color: #fda4af;">Expired: {{ file.expiry.strftime('%d %b %Y, %I:%M:%S %p') if file.expiry else 'N/A' }}</span>
+                                {% else %}
+                                    Accessible Until: <strong style="color: #6ee7b7;">{{ file.expiry.strftime('%d %b %Y, %I:%M:%S %p') if file.expiry else 'N/A' }}</strong>
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div id="verify-status-{{ ds.id }}-{{ loop.index }}">
+                            {% if file.accessible %}
+                                <span class="saas-badge saas-badge-emerald">🔐 {{ file.signature_alg }} · Verified Locally on Decryption</span>
+                            {% else %}
+                                <span class="saas-badge saas-badge-rose">⏰ Access Window Closed</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-4 text-lg-end">
+                        {% if file.accessible %}
+                        <button
+                            type="button"
+                            class="saas-btn saas-btn-emerald w-100 w-lg-auto"
+                            onclick="decryptAndDownload(this, '{{ ds.id }}', '{{ file.filename }}', 'verify-status-{{ ds.id }}-{{ loop.index }}')"
+                        >
+                            <span>🔓 Decrypt &amp; Verify</span>
+                        </button>
+                        {% else %}
+                        <button type="button" class="saas-btn saas-btn-ghost w-100 w-lg-auto" disabled>
+                            <span>🔒 Expired</span>
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
     </div>
     {% endfor %}
-
 </div>
+
+<script>
+    const CURRENT_USER = "{{ g.current_user }}";
+    let localReceiverPem = null;
+
+    async function checkReceiverVault() {
+        const badge = document.getElementById('receiverVaultBadge');
+        const fallback = document.getElementById('receiverPemFallback');
+        if (!window.SRPCrypto) return;
+
+        const ok = await window.SRPCrypto.hasDeviceKey(CURRENT_USER);
+        if (ok) {
+            badge.className = 'saas-badge saas-badge-emerald';
+            badge.textContent = '✓ Private Key Ready in IndexedDB (Never Uploaded)';
+            fallback.style.display = 'none';
+        } else {
+            badge.className = 'saas-badge saas-badge-amber';
+            badge.textContent = '⚠ Private Key Not Found in This Browser';
+            fallback.style.display = 'block';
+        }
+    }
+
+    async function importReceiverKeyLocally(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const pemText = await file.text();
+        try {
+            await window.SRPCrypto.importPrivateKeyPemToVault(CURRENT_USER, pemText);
+            localReceiverPem = null;
+            window.showToast('Private key imported locally into browser IndexedDB vault.', 'success', 'Device Key Ready');
+            checkReceiverVault();
+        } catch (err) {
+            localReceiverPem = pemText;
+            window.showToast(err.message, 'danger');
+        }
+    }
+
+    async function decryptAndDownload(btn, datasetId, filename, statusId) {
+        const statusEl = document.getElementById(statusId);
+        window.setButtonLoading(btn, true, 'Decrypting...');
+
+        try {
+            const res = await fetch(`/api/v1/datasets/${datasetId}/bundle/${encodeURIComponent(filename)}`, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' },
+            });
+            const body = await res.json();
+            if (!res.ok || !body.success) {
+                throw new Error(body.message || 'Unable to fetch encrypted bundle');
+            }
+
+            const result = await window.SRPCrypto.decryptAndVerifyBundle({
+                bundle: body.data,
+                receiverUsername: CURRENT_USER,
+                localPrivateKeyPem: localReceiverPem,
+            });
+
+            // Trigger local client-side download
+            const blob = new Blob([result.plainBuffer], { type: 'application/octet-stream' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = result.filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            if (statusEl) {
+                statusEl.innerHTML = '<span class="saas-badge saas-badge-emerald">✅ AES-256-GCM Decrypted &amp; RSA-PSS Signature Verified</span>';
+            }
+            window.showToast(`"${result.filename}" decrypted & verified from ${result.owner}.`, 'success', 'Integrity Verified');
+        } catch (err) {
+            const msg = err.message === 'NO_DEVICE_KEY'
+                ? 'No private key in this browser. Import your .pem backup in the bar above (kept strictly local).'
+                : err.message;
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="saas-badge saas-badge-rose">✕ ${msg}</span>`;
+            }
+            window.showToast(msg, 'danger', 'Decryption / Verification Failed');
+        } finally {
+            window.setButtonLoading(btn, false);
+        }
+    }
+
+    function filterDatasets(query) {
+        const q = (query || '').trim().toLowerCase();
+        document.querySelectorAll('.dataset-item').forEach((card) => {
+            const hay = card.getAttribute('data-search') || '';
+            card.style.display = !q || hay.includes(q) ? '' : 'none';
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', checkReceiverVault);
+</script>
 {% endblock %}

@@ -1,185 +1,86 @@
 {% extends "layout.html" %}
 {% block content %}
-<style>
-    body {
-        /* Deep Tech Blue Background */
-        background: radial-gradient(circle at center, #1a2a6c, #b21f1f, #fdbb2d);
-        background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
-        min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .login-container {
-        width: 100%;
-        max-width: 400px;
-        perspective: 1000px;
-    }
-
-    .glass-card {
-        background: rgba(255, 255, 255, 0.9);
-        /* Solid Light Background */
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 20px;
-        border: 1px solid rgba(255, 255, 255, 0.5);
-        box-shadow: 0 0 40px rgba(0, 0, 0, 0.2);
-        padding: 40px 30px;
-        color: #000;
-        /* Black Text */
-        transition: transform 0.3s ease;
-    }
-
-    .glass-title {
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 4px;
-        margin-bottom: 30px;
-        color: #000;
-        /* Black Header */
-        text-shadow: none;
-    }
-
-    .form-control {
-        background: #ffffff;
-        /* White Input */
-        border: 2px solid #ccc;
-        border-radius: 5px;
-        padding: 15px;
-        color: #000;
-        /* Black Input Text */
-        margin-bottom: 20px;
-        transition: all 0.3s;
-    }
-
-    .form-control::placeholder {
-        color: #666;
-    }
-
-    .form-control:focus {
-        background: #ffffff;
-        border-color: #007bff;
-        box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
-        color: #000;
-        outline: none;
-    }
-
-    .btn-login {
-        background: #00d2ff;
-        color: #000;
-        /* Dark Text */
-        border: none;
-        border-radius: 5px;
-        padding: 12px;
-        font-weight: 800;
-        width: 100%;
-        transition: all 0.3s;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        cursor: pointer;
-        box-shadow: 0 5px 15px rgba(0, 210, 255, 0.4);
-    }
-
-    .btn-login:hover {
-        background: #00a0c2;
-        color: #fff;
-        box-shadow: 0 8px 20px rgba(0, 210, 255, 0.6);
-    }
-
-    .register-link {
-        color: #333;
-        text-decoration: none;
-        font-size: 0.9rem;
-        transition: color 0.3s;
-        font-weight: 600;
-    }
-
-    .register-link:hover {
-        color: #000;
-        text-decoration: underline;
-    }
-
-    .icon-lock {
-        font-size: 3rem;
-        margin-bottom: 20px;
-        display: block;
-        color: #333;
-    }
-</style>
-
-<div class="login-container">
-    <div class="glass-card text-center">
-        <div class="icon-lock"> </div>
-        <h2 class="glass-title">Access Portal</h2>
-
-        <!-- JWT Login Form -->
-        <form id="loginForm" onsubmit="handleLogin(event)">
-            <input type="text" id="username" name="username" class="form-control" placeholder="USERNAME" required>
-            <input type="password" id="password" name="password" class="form-control" placeholder="PASSWORD" required>
-
-            <div id="loginError" style="
-                display:none; color:#c0392b; background:#fdecea;
-                border:1px solid #e74c3c; border-radius:6px;
-                padding:10px 14px; margin-bottom:14px; font-size:0.9rem; text-align:left;">
+<div class="row justify-content-center py-4">
+    <div class="col-12 col-md-7 col-lg-5">
+        <div class="saas-card saas-card-accent" data-motion-stagger>
+            <div class="text-center mb-4">
+                <span class="section-eyebrow">JWT Session Portal</span>
+                <h2 class="fw-bold gradient-text mt-2 mb-1">Welcome Back</h2>
+                <p style="color: var(--text-secondary); font-size: 0.92rem;">
+                    Sign in to access your encrypted workspace and device key vault.
+                </p>
             </div>
 
-            <button type="submit" id="loginBtn" class="btn-login">Authenticate</button>
-        </form>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="mb-3">
+                    <label class="saas-label" for="username">Username</label>
+                    <input type="text" id="username" name="username" class="saas-input" placeholder="Enter your username" required>
+                </div>
 
-        <div class="mt-4">
-            <a href="{{ url_for('register') }}" class="register-link">Create Secure Account</a>
+                <div class="mb-3">
+                    <label class="saas-label" for="password">Password</label>
+                    <input type="password" id="password" name="password" class="saas-input" placeholder="Enter your password" required>
+                </div>
+
+                <div id="loginError" class="alert alert-danger" style="display: none;"></div>
+
+                <button type="submit" id="loginBtn" class="saas-btn saas-btn-primary w-100 mt-2">
+                    <span>Sign In Securely</span>
+                </button>
+            </form>
+
+            <div class="text-center mt-4" style="color: var(--text-secondary); font-size: 0.9rem;">
+                New to SecureResearch?
+                <a href="{{ url_for('register') }}" class="fw-semibold ms-1">Create Secure Account</a>
+            </div>
         </div>
-
-        <script>
-            async function handleLogin(e) {
-                e.preventDefault();
-
-                const btn = document.getElementById('loginBtn');
-                const errBox = document.getElementById('loginError');
-                const username = document.getElementById('username').value.trim();
-                const password = document.getElementById('password').value;
-
-                // Reset UI
-                errBox.style.display = 'none';
-                btn.disabled = true;
-                btn.textContent = 'Authenticating ';
-
-                try {
-                    const res = await fetch('/api/v1/auth/login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username, password }),
-                    });
-
-                    const data = await res.json();
-
-                    if (res.ok && data.success && data.data) {
-                        // [OK] Store tokens in localStorage (cookie is also set by server)
-                        localStorage.setItem('srp_access_token', data.data.access_token);
-                        localStorage.setItem('srp_refresh_token', data.data.refresh_token);
-                        localStorage.setItem('srp_username', data.data.username);
-                        localStorage.setItem('srp_role', data.data.role);
-
-                        // Redirect to dashboard — srp_access_token cookie was set by the API
-                        window.location.href = '/dashboard';
-                    } else {
-                        // Extract message from data.message (new standard) or data.error.message (old)
-                        const errorMsg = data.message || (data.error && data.error.message) || 'Invalid credentials';
-                        errBox.textContent = '  ' + errorMsg;
-                        errBox.style.display = 'block';
-                        btn.disabled = false;
-                        btn.textContent = 'Authenticate';
-                    }
-                } catch (err) {
-                    errBox.textContent = '[WARN] Network error. Please try again.';
-                    errBox.style.display = 'block';
-                    btn.disabled = false;
-                    btn.textContent = 'Authenticate';
-                }
-            }
-        </script>
     </div>
 </div>
+
+<script>
+    async function handleLogin(e) {
+        e.preventDefault();
+
+        const btn = document.getElementById('loginBtn');
+        const errBox = document.getElementById('loginError');
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+
+        errBox.style.display = 'none';
+        window.setButtonLoading(btn, true, 'Authenticating...');
+
+        try {
+            const res = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password }),
+            });
+
+            const data = await res.json();
+
+            if (res.ok && data.success && data.data) {
+                localStorage.setItem('srp_access_token', data.data.access_token);
+                localStorage.setItem('srp_refresh_token', data.data.refresh_token);
+                localStorage.setItem('srp_username', data.data.username);
+                localStorage.setItem('srp_role', data.data.role);
+
+                window.showToast(`Signed in as ${data.data.username}`, 'success', 'Authenticated');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 280);
+            } else {
+                const errorMsg = data.message || (data.error && data.error.message) || 'Invalid credentials';
+                errBox.textContent = errorMsg;
+                errBox.style.display = 'block';
+                window.showToast(errorMsg, 'danger', 'Authentication Failed');
+                window.setButtonLoading(btn, false);
+            }
+        } catch (err) {
+            errBox.textContent = 'Network error. Please try again.';
+            errBox.style.display = 'block';
+            window.showToast('Network error while signing in.', 'danger');
+            window.setButtonLoading(btn, false);
+        }
+    }
+</script>
 {% endblock %}

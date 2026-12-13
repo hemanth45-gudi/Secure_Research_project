@@ -1,120 +1,41 @@
 {% extends "layout.html" %}
 {% block content %}
-<style>
-    body {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        min-height: 100vh;
-    }
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4" data-motion-stagger>
+    <div>
+        <span class="section-eyebrow">Security Telemetry</span>
+        <h2 class="fw-bold gradient-text mb-1 mt-1">System Audit Trail</h2>
+        <p class="mb-0" style="color: var(--text-secondary); font-size: 0.92rem;">
+            Chronological log of authentication, dataset encryption uploads, bundle retrievals, and tamper alerts.
+        </p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="saas-btn saas-btn-ghost">&larr; Back to Dashboard</a>
+</div>
 
-    .log-container {
-        max-width: 900px;
-        margin: 40px auto;
-        background: rgba(255, 255, 255, 0.8);
-        border-radius: 20px;
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-        padding: 40px;
-        backdrop-filter: blur(5px);
-    }
-
-    .log-title {
-        color: #2c3e50;
-        font-weight: 800;
-        border-bottom: 3px solid #3498db;
-        display: inline-block;
-        padding-bottom: 10px;
-        margin-bottom: 30px;
-    }
-
-    .timeline {
-        position: relative;
-        padding-left: 30px;
-        border-left: 3px solid #e0e0e0;
-    }
-
-    .log-item {
-        position: relative;
-        margin-bottom: 25px;
-        background: white;
-        padding: 20px;
-        border-radius: 12px;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-        transition: transform 0.2s;
-    }
-
-    .log-item:hover {
-        transform: translateX(5px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-    }
-
-    .log-dot {
-        position: absolute;
-        left: -39px;
-        top: 20px;
-        width: 20px;
-        height: 20px;
-        background: #3498db;
-        border: 4px solid #fff;
-        border-radius: 50%;
-        box-shadow: 0 0 0 2px #3498db;
-    }
-
-    .log-time {
-        font-size: 0.85rem;
-        color: #95a5a6;
-        font-weight: 600;
-        text-transform: uppercase;
-        margin-bottom: 5px;
-    }
-
-    .log-user {
-        color: #e74c3c;
-        font-weight: 700;
-        font-size: 1.1rem;
-    }
-
-    .log-action {
-        color: #34495e;
-        font-size: 1.05rem;
-    }
-
-    .btn-simple {
-        display: inline-block;
-        margin-top: 20px;
-        padding: 10px 25px;
-        border: 2px solid #3498db;
-        color: #3498db;
-        border-radius: 30px;
-        text-decoration: none;
-        font-weight: bold;
-        transition: all 0.3s;
-    }
-
-    .btn-simple:hover {
-        background: #3498db;
-        color: white;
-    }
-</style>
-
-<div class="log-container">
-    <h2 class="log-title">  System Audit Trail</h2>
-
-    <div class="timeline">
+<div class="saas-card saas-card-accent" data-motion-stagger>
+    {% if not logs %}
+    <p class="text-center py-4 mb-0" style="color: var(--text-secondary);">No audit events recorded yet.</p>
+    {% else %}
+    <div class="d-flex flex-column gap-3">
         {% for log in logs|reverse %}
-        <div class="log-item">
-            <div class="log-dot"></div>
-            <div class="log-time">{{ log.time }}</div>
-            <div>
-                <span class="log-user">{{ log.user }}</span>
-                <span class="log-action">{{ log.action }}</span>
+        <div class="p-3" style="border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border-subtle); border-left: 4px solid {{ '#f43f5e' if log.status == 'failure' else '#10b981' }};">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="saas-badge {{ 'saas-badge-rose' if log.status == 'failure' else 'saas-badge-emerald' }}">
+                        {{ log.status or 'success' }}
+                    </span>
+                    <strong class="text-white">{{ log.user }}</strong>
+                    <span style="color: #a5b4fc; font-weight: 600;">{{ log.action }}</span>
+                </div>
+                <small class="mono" style="color: var(--text-muted);">
+                    {{ log.timestamp.strftime('%d %b %Y, %I:%M:%S %p') if log.timestamp else log.time }}
+                </small>
             </div>
+            {% if log.details %}
+            <code class="d-inline-block mt-1" style="font-size: 0.78rem; color: var(--text-secondary);">{{ log.details }}</code>
+            {% endif %}
         </div>
         {% endfor %}
     </div>
-
-    <div class="text-center">
-        <a href="{{ url_for('dashboard') }}" class="btn-simple">
-            &larr; Back to Dashboard
-        </a>
-    </div>
+    {% endif %}
 </div>
 {% endblock %}

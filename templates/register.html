@@ -1,155 +1,101 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure Portal Registration</title>
-    <style>
-        /* Modern Reset & Font */
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .container {
-            background: white;
-            padding: 40px;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-            width: 100%;
-            max-width: 450px;
-            text-align: center;
-        }
-
-        h2 {
-            color: #333;
-            margin-bottom: 25px;
-            font-size: 28px;
-            font-weight: 700;
-        }
-
-        input,
-        select {
-            width: 100%;
-            padding: 15px;
-            margin: 10px 0;
-            border: 2px solid #ddd;
-            border-radius: 8px;
-            font-size: 16px;
-            transition: 0.3s;
-        }
-
-        input:focus,
-        select:focus {
-            border-color: #764ba2;
-            outline: none;
-        }
-
-        button {
-            width: 100%;
-            padding: 15px;
-            background: #764ba2;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            margin-top: 20px;
-            transition: background 0.3s;
-        }
-
-        button:hover {
-            background: #5b3785;
-        }
-
-        .flash-msg {
-            color: #d9534f;
-            background: #fdf7f7;
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 15px;
-            border: 1px solid #d9534f;
-        }
-
-        .login-link {
-            margin-top: 20px;
-            display: block;
-            color: #666;
-            text-decoration: none;
-        }
-
-        /* Admin Key Field Animation */
-        #adminKeyContainer {
-            display: none;
-            background: #f9f9f9;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px dashed #764ba2;
-        }
-    </style>
-</head>
-
-<body>
-
-    <div class="container">
-        <h2>Create Account</h2>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-        {% for category, message in messages %}
-        <div class="flash-msg">{{ message }}</div>
-        {% endfor %}
-        {% endif %}
-        {% endwith %}
-
-        <form method="POST" action="/register">
-            <input type="text" name="username" placeholder="Username" required>
-            <input type="email" name="email" placeholder="Email Address" required>
-            <input type="password" name="password" placeholder="Password" required minlength="8">
-            <small
-                style="color: grey; display: block; margin-top: -8px; margin-bottom: 10px; font-size: 0.8rem;">Minimum 8
-                characters required</small>
-
-            <select name="role" id="roleSelect" onchange="toggleAdminField()" required>
-                <option value="" disabled selected>Select Your Role</option>
-                <option value="Researcher">Researcher (Upload Data)</option>
-                <option value="Reviewer">Reviewer (View Data)</option>
-                <option value="Admin">Admin (System Logs)</option>
-            </select>
-
-            <div id="adminKeyContainer">
-                <input type="password" name="admin_key" placeholder="Enter Admin Secret Key">
+{% extends "layout.html" %}
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="saas-card saas-card-accent" data-motion-stagger>
+            <div class="text-center mb-4">
+                <span class="section-eyebrow">Zero-Knowledge Onboarding</span>
+                <h2 class="fw-bold gradient-text mt-2 mb-1">Create Secure Account</h2>
+                <p style="color: var(--text-secondary); font-size: 0.92rem;">
+                    Your RSA-2048 key pair will be generated locally on this device. Only your public key is sent to the server.
+                </p>
             </div>
 
-            <button type="submit">Register</button>
-        </form>
+            <form id="registerForm" method="POST" action="/register" onsubmit="handleRegisterSubmit(event)">
+                <input type="hidden" name="public_key" id="publicKeyInput">
 
-        <a href="/login" class="login-link">Already have an account? Login here</a>
+                <div class="mb-3">
+                    <label class="saas-label" for="regUsername">Username</label>
+                    <input type="text" id="regUsername" name="username" class="saas-input" placeholder="e.g. dr_elena" minlength="3" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="saas-label" for="regEmail">Email Address</label>
+                    <input type="email" id="regEmail" name="email" class="saas-input" placeholder="researcher@institution.edu" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="saas-label" for="regPassword">Password</label>
+                    <input type="password" id="regPassword" name="password" class="saas-input" placeholder="Minimum 8 characters (uppercase + digit)" minlength="8" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="saas-label" for="roleSelect">Account Role</label>
+                    <select name="role" id="roleSelect" class="form-select" onchange="toggleAdminField()" required>
+                        <option value="" disabled selected>Select your role...</option>
+                        <option value="Researcher">Researcher (Encrypt, Sign &amp; Share Datasets)</option>
+                        <option value="Reviewer">Reviewer (Decrypt &amp; Verify Shared Datasets)</option>
+                        <option value="Admin">Admin (Audit Logs &amp; Governance)</option>
+                    </select>
+                </div>
+
+                <div id="adminKeyContainer" class="mb-3 p-3" style="display: none; border-radius: 12px; background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.45);">
+                    <label class="saas-label" for="adminKeyInput">Admin Secret Key</label>
+                    <input type="password" id="adminKeyInput" name="admin_key" class="saas-input" placeholder="Enter Admin Secret Key">
+                </div>
+
+                <div id="keygenStatus" class="mb-3" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small style="color: #67e8f9; font-weight: 600;" id="keygenStatusText">Generating RSA-2048 key pair in browser...</small>
+                    </div>
+                    <div class="crypto-loader-bar"><div class="crypto-loader-bar-fill"></div></div>
+                </div>
+
+                <button type="submit" id="registerBtn" class="saas-btn saas-btn-primary w-100 mt-2">
+                    <span>Generate Device Keys &amp; Register</span>
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <span style="color: var(--text-secondary); font-size: 0.9rem;">Already have an account?</span>
+                <a href="{{ url_for('login') }}" class="fw-semibold ms-1">Sign in here</a>
+            </div>
+        </div>
     </div>
+</div>
 
-    <script>
-        function toggleAdminField() {
-            var role = document.getElementById("roleSelect").value;
-            var adminField = document.getElementById("adminKeyContainer");
-            if (role === "Admin") {
-                adminField.style.display = "block";
-            } else {
-                adminField.style.display = "none";
+<script>
+    function toggleAdminField() {
+        const role = document.getElementById('roleSelect').value;
+        document.getElementById('adminKeyContainer').style.display = role === 'Admin' ? 'block' : 'none';
+    }
+
+    async function handleRegisterSubmit(e) {
+        const pubInput = document.getElementById('publicKeyInput');
+        if (pubInput.value) return true; // already generated
+
+        e.preventDefault();
+        const form = e.target;
+        const btn = document.getElementById('registerBtn');
+        const statusBox = document.getElementById('keygenStatus');
+        const username = document.getElementById('regUsername').value.trim();
+
+        if (!username) return;
+
+        window.setButtonLoading(btn, true, 'Generating RSA-2048 Keys...');
+        statusBox.style.display = 'block';
+
+        try {
+            if (window.SRPCrypto && window.crypto && window.crypto.subtle) {
+                const { publicKeyPem } = await window.SRPCrypto.generateAndStoreDeviceKeys(username);
+                pubInput.value = publicKeyPem;
+                window.showToast('RSA-2048 keys generated & stored safely in your browser IndexedDB vault.', 'success', 'Device Key Ready');
             }
+        } catch (err) {
+            window.showToast('Web Crypto fallback active: ' + err.message, 'warning');
         }
-    </script>
-</body>
 
-</html>
+        form.submit();
+    }
+</script>
+{% endblock %}
